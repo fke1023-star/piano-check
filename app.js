@@ -152,7 +152,7 @@ const sel=i=>{document.querySelectorAll('.n.sel').forEach(x=>x.classList.remove(
 $('score').onclick=e=>{const g=e.target.closest('[data-i],[data-r]');if(!g)return;const v=view();if(g.dataset.r){const[h,i]=g.dataset.r.split('_');v.p.hands[h][i].notes.forEach(n=>ping(n.m));return}const x=v.pass.items[g.dataset.i];sel(g.dataset.i);ping(x.n?x.n.m:v.p.hands[x.ref.h][x.ref.e].notes[x.ref.n].m)};
 $('errs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=geo.find(s=>+b.dataset.b>=s.b0&&+b.dataset.b<s.b1);if(g)follow(g);if(b.dataset.i>=0)sel(b.dataset.i)};
 let lw=0;const ro=new ResizeObserver(()=>{const w=$('score').clientWidth;if(w&&w!==lw){lw=w;halt();render(!!S.rec)}});
-function boot(d){selects();if(d?.notes){S.notes=d.notes;S.sample=!!d.sample;S.pick=d.pick;compute()}else if(S.piece!=='auto')render();else demo();labels();lw=$('score').clientWidth;ro.observe($('score'))}
+function boot(d){selects();if(d?.notes){S.notes=d.notes;S.sample=!!d.sample;S.pick=d.pick;compute()}else if(S.piece!=='auto')render();else demo();labels();lw=0;ro.observe($('score'))}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({notes:S.sample?null:S.notes,pick:S.pick}));
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 uindex();lib.then(()=>{if(S.piece!=='auto'&&!all().some(p=>p.id===S.piece))S.piece='auto';selects();if(S.piece!=='auto'&&!S.rec||S.notes&&!S.sample)compute();
