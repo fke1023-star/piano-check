@@ -1,5 +1,7 @@
 # 听琴对谱 · Piano check
 
+**打开 / Open:** https://fke1023-star.github.io/piano-check/
+
 弹一段钢琴，页面会认出是哪首曲子，再把标准谱和你弹的谱上下对齐，标出弹错、漏弹、多弹和节奏早晚。
 
 Play the piano and the page works out which piece it is, lines up the standard score with what you played, and marks wrong, missed, extra, early and late notes.
