@@ -1,0 +1,22 @@
+plugins { id 'com.android.application' }
+def run = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+def web = layout.buildDirectory.dir('web')
+// The app carries the same files as the website, so it works without internet
+tasks.register('copyWeb', Sync) {
+    from(rootDir.parentFile) { include 'index.html', '*.js', 'library.json', 'manifest.webmanifest', 'model/**', 'piano/**', 'vendor/**', 'icons/**'; exclude 'sw.js' }
+    into web
+}
+android {
+    namespace 'io.github.fke1023star.pianocheck'
+    compileSdk 35
+    defaultConfig { applicationId 'io.github.fke1023star.pianocheck'; minSdk 24; targetSdk 35; versionCode run; versionName "1.0.$run" }
+    sourceSets.main.assets.srcDirs = [web]
+    signingConfigs {
+        own { if (System.getenv('KEYSTORE_FILE')) { storeFile file(System.getenv('KEYSTORE_FILE')); storePassword System.getenv('KEYSTORE_PASSWORD'); keyAlias System.getenv('KEY_ALIAS'); keyPassword System.getenv('KEYSTORE_PASSWORD') } }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig System.getenv('KEYSTORE_FILE') ? signingConfigs.own : signingConfigs.debug } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds false }
+}
+tasks.named('preBuild') { dependsOn 'copyWeb' }
+dependencies { implementation 'androidx.webkit:webkit:1.12.1' }

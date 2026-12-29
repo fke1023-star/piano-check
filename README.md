@@ -6,6 +6,13 @@
 
 Play the piano and the page works out which piece it is, lines up the standard score with what you played, and marks wrong, missed, extra, early and late notes.
 
+## 安装成 APP / Install as an app
+
+- **安卓 / Android:** [下载 APK / download the APK](https://github.com/fke1023-star/piano-check/releases/latest/download/piano-check.apk). 不需要联网 / works without internet.
+- **iPhone:** 用 Safari 打开网页，点分享，选"添加到主屏幕" / open the site in Safari, tap Share, then "Add to Home Screen".
+
+APK 由 GitHub Actions 自动编译，并在模拟器上测试后发布。若新版本装不上，请先卸载旧版（导入的曲谱会丢失）。The APK is built by GitHub Actions and tested on an emulator before release. If an update will not install, uninstall the old version first (imported scores are lost).
+
 ## 使用 / Use
 
 用电脑或手机浏览器打开网页，允许麦克风，点"开始听"；也可以上传录音。麦克风需要 `https://` 地址。

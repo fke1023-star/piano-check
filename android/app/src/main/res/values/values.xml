@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">听琴对谱</string>
+    <color name="lacquer">#1A1716</color>
+    <style name="App" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/lacquer</item>
+        <item name="android:statusBarColor">@color/lacquer</item>
+        <item name="android:navigationBarColor">@color/lacquer</item>
+    </style>
+</resources>
