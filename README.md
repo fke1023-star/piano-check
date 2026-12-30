@@ -21,7 +21,7 @@ Open the page in a browser, allow the microphone and press "Start listening", or
 
 本地运行 / Run locally: `python3 -m http.server`, then open `http://localhost:8000`.
 
-- 曲库 245 首，可导入 MIDI / MusicXML。 245 pieces; MIDI and MusicXML can be imported.
+- 曲库 632 首，可导入 MIDI / MusicXML。 632 pieces; MIDI and MusicXML can be imported.
 - 录音只在本机分析，不上传。 Recordings are analysed on the device and are not uploaded.
 - 级别为大致估计。 The levels are rough estimates.
 - 踏板多或和弦密时可能误报。 Heavy pedal or dense chords can cause false marks.
@@ -38,7 +38,7 @@ Open the page in a browser, allow the microphone and press "Start listening", or
 
 ## 来源与许可 / Credits and licences
 
-- `library.json`: adapted from the [Mutopia Project](https://www.mutopiaproject.org/). Each entry lists its editor (`ed`), licence (`lic`) and source (`src`); the page footer shows them too. Shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- `library.json`: adapted from the [Mutopia Project](https://www.mutopiaproject.org/) and the [Fryderyk Chopin Institute (NIFC)](https://chopinscores.org), whose Chopin scores are CC BY 4.0. Each entry lists its editor (`ed`), licence (`lic`) and source (`src`); the page footer shows them too. Shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - `model/`: [Basic Pitch](https://github.com/spotify/basic-pitch-ts) by Spotify, Apache-2.0.
 - `piano/`: Salamander Grand Piano by Alexander Holm, CC BY. Trimmed and re-encoded.
 - Music glyphs in `index.html`: subset of Bravura by Steinberg, SIL OFL 1.1.

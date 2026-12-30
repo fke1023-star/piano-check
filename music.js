@@ -162,11 +162,24 @@ function refEvents(p,mode){ /* mode: both | rh | lh */
 /* ---------- Melody index: finds likely pieces fast, so only a few need full alignment ---------- */
 const GR=49*49*49,gkey=(a,b,c,d)=>{const x=b-a,y=c-b,z=d-c;return x<-24||x>24||y<-24||y>24||z<-24||z>24||(!x&&!y&&!z)?-1:((x+24)*49+y+24)*49+z+24};
 function linesOf(p){const L=[],hi=R=>R.map(e=>Math.max(...e.s)),lo=R=>R.map(e=>Math.min(...e.s));const b=refEvents(p,'both');L.push(hi(b));if(p.hands[1].length){L.push(lo(b));const r=refEvents(p,'rh'),l=refEvents(p,'lh');if(r.length)L.push(hi(r));if(l.length)L.push(hi(l),lo(l))}return L}
+/* Fingerprint: one bit for every pair of notes heard together, and one for every note followed by another in the next onset */
+const FP=242*2,pbit=(B,o,x,y,set)=>{const i=x*88+y,w=o+(i>>5);if(set)B[w]|=1<<(i&31);else return B[w]>>>(i&31)&1};
+function pairs(cl,add){for(let i=0;i<cl.length;i++){const a=cl[i].slice(0,8),b=(cl[i+1]||[]).slice(0,8);for(const x of a){for(const y of a)if(x<y)add(0,x,y);for(const y of b)add(242,x,y)}}}
+function byFingerprint(ix,notes,max){
+  const Q=new Map();pairs(cluster(notes).map(c=>c.ns.map(n=>n.m-21).filter(m=>m>=0&&m<88)),(o,x,y)=>{const k=o*8000+x*88+y;Q.set(k,(Q.get(k)||0)+1)});
+  let q=[...Q].sort((a,b)=>b[1]-a[1]).slice(0,260).map(([k,c])=>{const o=k>=242*8000?242:0,r=k-o*8000;return[o,Math.floor(r/88),r%88,Math.min(2,Math.sqrt(c))]});if(q.length<5)return[];
+  const T=q.reduce((s,x)=>s+x[3],0),out=[],H=new Float32Array(41);
+  for(let p=0;p<ix.pieces.length;p++){const o0=p*FP;let sum=0,best=-1,bk=0;
+    for(let k=-20;k<=20;k++){let h=0;for(const[o,x,y,w]of q){const a=x-k,b=y-k;if(a>=0&&b>=0&&a<88&&b<88){const i=a*88+b;if(ix.fp[o0+o+(i>>5)]>>>(i&31)&1)h+=w}}H[k+20]=h;sum+=h;if(h>best+(k?.01*T:0)||(!k&&h>=best-.01*T)){best=h;bk=k}}
+    /* compare with how often this piece would match by chance (other keys) */
+    const r=Math.min(.6,Math.max(.01,(sum-best)/40/T)),f=best/T;let k2=0,h2=-1;for(let k=-20;k<=20;k++)if(k!==bk&&H[k+20]>h2){h2=H[k+20];k2=k}
+    if(f>r)out.push([T*(f*Math.log(.8/r)+(1-f)*Math.log(.2/(1-r))),p,[...new Set([bk,0,...(h2>.85*best?[k2]:[])])]])}
+  return out.sort((a,b)=>b[0]-a[0]).slice(0,max).map(([,p,ks])=>({p:ix.pieces[p],ks}))}
 /* Parsed notes are dropped again after indexing; they are rebuilt when a piece is needed */
 async function buildIndex(pieces,tick){
-  const G=[],P=[];let t=Date.now();for(let i=0;i<pieces.length;i++){const p=pieces[i],had=p.hands,seen=new Set();for(const l of linesOf(p))for(let j=0;j+3<l.length;j++){const g=gkey(l[j],l[j+1],l[j+2],l[j+3]);if(g<0)continue;const v=i*128+l[j],u=g*40000+v;if(seen.has(u))continue;seen.add(u);G.push(g);P.push(v)}
-    if(!had&&p.bl)p.hands=null;if(tick&&Date.now()-t>14){await tick(i/pieces.length);t=Date.now()}}
-  const st=new Uint32Array(GR+1);for(const g of G)st[g+1]++;for(let i=0;i<GR;i++)st[i+1]+=st[i];const at=st.slice(),po=new Uint32Array(G.length);G.forEach((g,i)=>{po[at[g]++]=P[i]});return{pieces,st,po}}
+  const G=[],P=[],fp=new Uint32Array(pieces.length*FP);let t=Date.now();for(let i=0;i<pieces.length;i++){const p=pieces[i],had=p.hands,seen=new Set();for(const l of linesOf(p))for(let j=0;j+3<l.length;j++){const g=gkey(l[j],l[j+1],l[j+2],l[j+3]);if(g<0)continue;const v=i*128+l[j],u=g*400000+v;if(seen.has(u))continue;seen.add(u);G.push(g);P.push(v)}
+    pairs(refEvents(p,'both').map(e=>[...e.s].map(m=>m-21).filter(m=>m>=0&&m<88)),(o,x,y)=>pbit(fp,i*FP+o,x,y,1));if(!had&&p.bl)p.hands=null;if(tick&&Date.now()-t>14){await tick(i/pieces.length);t=Date.now()}}
+  const st=new Uint32Array(GR+1);for(const g of G)st[g+1]++;for(let i=0;i<GR;i++)st[i+1]+=st[i];const at=st.slice(),po=new Uint32Array(G.length);G.forEach((g,i)=>{po[at[g]++]=P[i]});return{pieces,st,po,fp}}
 function candidates(ix,notes,max){
   const C=cluster(notes),V=new Map();const ls=[C.map(c=>Math.max(...c.ns.map(n=>n.m))),C.map(c=>Math.min(...c.ns.map(n=>n.m)))];
   const step=Math.max(1,Math.floor(C.length/500));
@@ -277,6 +290,9 @@ function timing(s,spb){
   s.bAt=bAt;s.tAt=b=>{if(!P.length)return 0;let i=0;while(i<P.length-1&&P[i+1].b<=b+.001)i++;const a=P[i],c=P[i+1];if(!c||b<a.b)return a.t+(b-a.b)*s.spb;return a.t+(c.t-a.t)*(b-a.b)/(c.b-a.b)};s.items.forEach(x=>{if(x.b==null)x.b=Math.max(0,bAt(x.t))});
 }
 /* opts: piece ('auto' or id), mode ('auto'|'both'|'rh'|'lh') ; pieces: list */
+const shortlist=(ix,notes,n)=>{const L=candidates(ix,notes,n);for(const c of byFingerprint(ix,notes,n)){const e=L.find(x=>x.p===c.p);if(!e)L.push(c);else e.ks=[...new Set([...e.ks,...c.ks])]}return L};
+/* scales and exercises are made of patterns found everywhere, so the index alone can overlook them */
+const withBasics=(L,pieces)=>L.concat(pieces.filter(p=>(p.id==='scale'||p.id==='hanon')&&!L.some(x=>x.p===p)).map(p=>({p})));
 function identify(all,pieces,opts={}){
   /* long recordings: while listening use the latest notes; afterwards identify from excerpts, then align the whole once */
   let plan=null;
@@ -287,7 +303,7 @@ function identify(all,pieces,opts={}){
   const notes=all.filter(n=>!overtone(n,all));
   if(notes.length<3)return null;
   const one=opts.piece&&opts.piece!=='auto',res=[];
-  const list=plan||(one?pieces.filter(p=>p.id===opts.piece).map(p=>({p})):opts.index?opts.index.flatMap(ix=>candidates(ix,notes,opts.live?6:9)):pieces.map(p=>({p})));
+  const list=plan||(one?pieces.filter(p=>p.id===opts.piece).map(p=>({p})):opts.index?withBasics(opts.index.flatMap(ix=>shortlist(ix,notes,opts.live?4:8)),pieces):pieces.map(p=>({p})));
   for(const{p,ks,ms}of list){prep(p);const modes=ms||(!p.hands[1].length?['rh']:opts.mode&&opts.mode!=='auto'?[opts.mode]:['both','rh','lh']);const c={};let b=null;
     for(const m of modes){const q=c[m]=quick(p,m,m==='both'?all:notes,ks);if(q&&m!=='both'&&(!b||q.v>b.v+(m==='lh'?.05:0)))b=q}
     /* both hands count as played only if a good share of each was heard */
@@ -298,4 +314,4 @@ function identify(all,pieces,opts={}){
     d.conf=Math.max(0,Math.min(1,q.v+(q.mode==='both'?.08:0)))*(.8+.2*rh)*Math.min(1,.55+q.ns.length/20)+.06*Math.min(1,d.passes.reduce((s,x)=>Math.max(s,x.c.ok),0)/d.R.reduce((s,e)=>s+e.ns.length,0));return d}).sort((a,b)=>b.conf-a.conf);
   return{best:top[0],top,sure:top[0].conf>=(top[0].mode==='lh'?.66:.42)&&notes.length>=5};
 }
-if(typeof module!=='undefined')module.exports={prep,buildIndex,candidates,LIB,identify,parseHand,importMidi,buildPiece,spell,nameOf,refEvents};
+if(typeof module!=='undefined')module.exports={prep,buildIndex,candidates,byFingerprint,LIB,identify,parseHand,importMidi,buildPiece,spell,nameOf,refEvents};
